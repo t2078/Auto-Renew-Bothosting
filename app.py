@@ -238,9 +238,9 @@ def main():
                 sb.wait_for_ready_state_complete()
                 sb.sleep(3)
                 if wait_turnstile_present(sb):
-                    handle_turnstile(sb)
-                    send_telegram_message(format_notification("⏸️ 登录暂停", error="需要人工完成 Turnstile 验证；脚本未尝试绕过"))
-                    return
+                    if not handle_turnstile(sb):
+                        send_telegram_message(format_notification("⏸️ 登录暂停", error="需要人工完成 Turnstile 验证；脚本未尝试绕过"))
+                        return
                 sb.click('button[type="submit"]') # 点击 Continue with email 按钮
                 sb.sleep(12)  # 等待页面加载
                 print(f"📧 填写邮箱...")
@@ -251,9 +251,9 @@ def main():
                 sb.sleep(3)
 
                 if wait_turnstile_present(sb):
-                    handle_turnstile(sb)
-                    send_telegram_message(format_notification("⏸️ 登录暂停", error="需要人工完成 Turnstile 验证；脚本未尝试绕过"))
-                    return
+                    if not handle_turnstile(sb):
+                        send_telegram_message(format_notification("⏸️ 登录暂停", error="需要人工完成 Turnstile 验证；脚本未尝试绕过"))
+                        return
                 print("ℹ️ 未检测到 Turnstile")
                 sb.sleep(1)
                 sb.click('button[type="submit"]') # 点击登录按钮
@@ -331,9 +331,9 @@ def main():
 
             # Never solve or bypass the human verification challenge.
             if wait_turnstile_present(sb):
-                handle_turnstile(sb)
-                send_telegram_message(format_notification("⏸️ 续期暂停", error="需要人工完成 Turnstile 验证；脚本未尝试绕过"))
-                return
+                if not handle_turnstile(sb):
+                    send_telegram_message(format_notification("⏸️ 续期暂停", error="需要人工完成 Turnstile 验证；脚本未尝试绕过"))
+                    return
             print("ℹ️ 未检测到 Turnstile")
 
             # 点击续期按钮
