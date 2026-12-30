@@ -8,7 +8,9 @@ from seleniumbase import SB
 EMAIL         = os.environ.get("EMAIL") or ""           # 邮箱必填，登录和通知使用
 PASSWORD      = os.environ.get("PASSWORD") or ""        # 主用密码登录方式, 失败时才使用,必须填写
 TG_CHAT_ID    = os.environ.get("TG_CHAT_ID") or ""      # TG chat id,不填写不通知，需和bot token一起填写生效
-TG_BOT_TOKEN  = os.environ.get("TG_BOT_TOKEN") or ""    # TG bot token 
+TG_BOT_TOKEN  = os.environ.get("TG_BOT_TOKEN") or ""    # TG bot token
+MANUAL_TURNSTILE = os.environ.get("MANUAL_TURNSTILE", "false").toLowerCase() == "true"
+TURNSTILE_WAIT_SECONDS = max(30, int(os.environ.get("TURNSTILE_WAIT_SECONDS", "300"))) 
 
 BASE_URL = "https://bot-hosting.net"
 
@@ -89,7 +91,33 @@ def wait_turnstile_present(sb, timeout=12):
     return False
 
 def handle_turnstile(sb) -> bool:
-    print("🛑 检测到 Turnstile 人工验证；按安全策略停止，不尝试自动点击或绕过。")
+    """Wait for a human to complete Turnstile in a visible local browser.
+
+    This function never clicks, solves, reads, or injects a Turnstile token.
+    It is deliberately disabled in non-interactive CI environments.
+    """
+    if not MANUAL_TURNSTILE:
+        print("🛑 检测到 Turnstile；当前为安全停止模式，不尝试绕过。")
+        return False
+    if not sys.stdin.isatty():
+        print("🛑 检测到 Turnstile；当前环境不可交互，安全停止。")
+        return False
+
+    print("⏸️ 已暂停：请在当前可见浏览器中人工完成 Turnstile。")
+    print("   不要关闭浏览器；完成后回到终端按 Enter，脚本只检查验证框是否消失。")
+    try:
+        input("   完成人工验证后按 Enter 继续（超时前有效）：")
+    except (EOFError, KeyboardInterrupt):
+        print("🛑 未收到人工确认，安全停止。")
+        return False
+
+    deadline = time.time() + TURNSTILE_WAIT_SECONDS
+    while time.time() < deadline:
+        if not js(sb, TURNSTILE_EXISTS_JS, False):
+            print("✅ 检测到验证框已消失，继续后续流程。")
+            return True
+        time.sleep(1)
+    print(f"🛑 人工验证确认超时（{TURNSTILE_WAIT_SECONDS} 秒），安全停止。")
     return False
 
 # 获取当前出口ip
