@@ -168,7 +168,7 @@ def normalize_date(date_str: str) -> str:
     return value
 
 def extract_expiry_date(page_source: str) -> str:
-    patterns = [
+    patterns = [DATE_RE + r"\s*(?:到期(?:日期|时间)?)",
         r"(?:Expires|Expiration(?: date)?|Expiry(?: date)?|到期(?:日期|时间)?|有效期至)\s*[:：\-]?\s*" + DATE_RE,
         DATE_RE,
     ]
@@ -296,7 +296,7 @@ def main():
         countdown_text = None
         possible_selectors = [
             'type:button("Renew free plan")',
-            'type:button("续期")',
+            'type:button("续期")', 'button:contains("续期")',
             'button:contains("Renew free plan")',
             '[class*="btn btn-primary btn-sm"]',
         ]
@@ -310,7 +310,7 @@ def main():
                     if countdown_text:
                         print(f"⏳ 续期冷却中, 未到续期时间: '{button_text}'")
                         break
-                    elif re.search(r"Renew|续期", button_text, re.I):
+                    elif re.search(r"Renew|续期", button_text, re.I) and "后可续期" not in button_text and not js(sb,"return[...document.querySelectorAll('button')].some(b=>b.textContent.trim()=="+repr(button_text.strip())+"&&(b.disabled||b.getAttribute('aria-disabled')=='true'))",False):
                         outer_renew_selector = selector
                         print(f"✅ 续期按钮可用: '{button_text}'")
                         break
